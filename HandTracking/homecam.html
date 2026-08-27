@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SmartCam - Pengenalan Isyarat Tangan (Demo)</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --panel: #0f1a31;
+        --text: #e9eefc;
+        --muted: #a9b3d1;
+        --accent: #4cc9f0;
+        --good: #2ee59d;
+        --warn: #ffcc66;
+        --bad: #ff5c7a;
+        --border: rgba(255, 255, 255, 0.1);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial;
+        background:
+          radial-gradient(
+            1200px 700px at 20% 10%,
+            rgba(76, 201, 240, 0.18),
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 500px at 80% 30%,
+            rgba(46, 229, 157, 0.12),
+            transparent 60%
+          ),
+          var(--bg);
+        color: var(--text);
+      }
+      header {
+        padding: 18px 16px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(15, 26, 49, 0.55);
+        backdrop-filter: blur(8px);
+      }
+      header .title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      .tag {
+        font-size: 12px;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.12);
+        white-space: nowrap;
+      }
+
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 16px;
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 14px;
+      }
+      @media (max-width: 980px) {
+        .wrap {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        border: 1px solid var(--border);
+        background: rgba(15, 26, 49, 0.55);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      .videoWrap {
+        position: relative;
+        padding: 10px;
+      }
+      #video {
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        background: #081020;
+        display: block;
+      }
+      #overlay {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        width: calc(100% - 20px);
+        height: auto;
+        pointer-events: none;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 14px;
+        border-top: 1px solid var(--border);
+        align-items: center;
+        justify-content: space-between;
+      }
+      .leftControls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      button {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.15);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 650;
+        transition:
+          transform 0.05s ease,
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      button:hover {
+        background: rgba(76, 201, 240, 0.1);
+        border-color: rgba(76, 201, 240, 0.35);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button.primary {
+        background: linear-gradient(
+          180deg,
+          rgba(76, 201, 240, 0.25),
+          rgba(76, 201, 240, 0.1)
+        );
+        border-color: rgba(76, 201, 240, 0.45);
+      }
+
+      .pillRow {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      select {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-weight: 600;
+        outline: none;
+      }
+      .status {
+        font-size: 12px;
+        color: var(--muted);
+        margin-left: 6px;
+      }
+
+      .side {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .bigResult {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 12px;
+        background: rgba(0, 0, 0, 0.18);
+      }
+      .bigResult .label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .bigResult .value {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .bigResult .gesture {
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 0.2px;
+      }
+      .score {
+        font-size: 12px;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.15);
+        white-space: nowrap;
+      }
+      .sub {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+        margin-top: 8px;
+      }
+
+      .list {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.14);
+      }
+      .list h3 {
+        margin: 0;
+        padding: 12px 12px;
+        font-size: 13px;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+      .row:last-child {
+        border-bottom: none;
+      }
+      .k {
+        color: var(--muted);
+      }
+      .v {
+        font-weight: 750;
+      }
+
+      .footerHint {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+        padding: 10px 12px;
+        border: 1px dashed rgba(255, 255, 255, 0.18);
+        border-radius: 16px;
+        background: rgba(0, 0, 0, 0.1);
+      }
+
+      .mono {
+        font-family:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+      }
+
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="title">
+        <h1>SmartCam — Demo Isyarat Tangan (Heuristik)</h1>
+        <div class="tag">
+          MediaPipe Hands • Webcam • Landmark → Gesture kategori sederhana
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="card videoWrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+
+        <div class="controls">
+          <div class="leftControls">
+            <button id="btnStart" class="primary">Mulai</button>
+            <button id="btnStop">Berhenti</button>
+            <span id="camHint" class="status">Belum mulai</span>
+          </div>
+
+          <div class="pillRow">
+            <label class="status" for="handedness">Tangan:</label>
+            <select id="handedness">
+              <option value="any" selected>Auto</option>
+              <option value="Right">Kanan</option>
+              <option value="Left">Kiri</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card side">
+        <div class="bigResult">
+          <div class="label">Hasil Gesture</div>
+          <div class="value">
+            <div class="gesture" id="gestureText">—</div>
+            <div class="score" id="gestureScore">score: 0%</div>
+          </div>
+          <div class="sub" id="gestureExplain">
+            Aplikasi ini menggunakan deteksi tangan dari webcam. Setelah
+            landmark terbaca, aplikasi menebak gesture kategori sederhana.
+          </div>
+        </div>
+
+        <div class="list">
+          <h3>Debug Landmark</h3>
+          <div class="row">
+            <div class="k">Jumlah tangan</div>
+            <div class="v" id="handsCount">0</div>
+          </div>
+          <div class="row">
+            <div class="k">Tangan terdeteksi</div>
+            <div class="v" id="detectedHand">—</div>
+          </div>
+          <div class="row">
+            <div class="k">Konsistensi</div>
+            <div class="v" id="consistency">0%</div>
+          </div>
+          <div class="row">
+            <div class="k">Fokus gesture</div>
+            <div class="v mono" id="activeGesture">—</div>
+          </div>
+        </div>
+
+        <div class="footerHint">
+          <b>Catatan:</b> Ini demo heuristik (contoh). Untuk “alphabet SIBI
+          lengkap”, biasanya perlu dataset + model ML khusus. Demo ini akan
+          bagus untuk gesture sederhana seperti:
+          <span class="mono">TANGAN TERBUKA</span>,
+          <span class="mono">TELAPAK/MENYAPU</span> versi sederhana, dan variasi
+          <span class="mono">JARI TERKUNCI</span>.
+        </div>
+      </aside>
+    </main>
+
+    <!-- MediaPipe Hands + drawing utilities -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script>
+      // ====== DOM ======
+      const video = document.getElementById("video");
+      const overlay = document.getElementById("overlay");
+      const ctx = overlay.getContext("2d");
+
+      const btnStart = document.getElementById("btnStart");
+      const btnStop = document.getElementById("btnStop");
+      const camHint = document.getElementById("camHint");
+
+      const handednessSelect = document.getElementById("handedness");
+
+      const gestureText = document.getElementById("gestureText");
+      const gestureScore = document.getElementById("gestureScore");
+      const gestureExplain = document.getElementById("gestureExplain");
+
+      const handsCountEl = document.getElementById("handsCount");
+      const detectedHandEl = document.getElementById("detectedHand");
+      const consistencyEl = document.getElementById("consistency");
+      const activeGestureEl = document.getElementById("activeGesture");
+
+      // ====== State ======
+      let stream = null;
+      let rafId = null;
+      let hands = null;
+
+      const HISTORY_SIZE = 14;
+      const gestureHistory = [];
+
+      // ====== Helpers ======
+      function clamp01(x) {
+        return Math.max(0, Math.min(1, x));
+      }
+
+      function setStatus(text, tone = "muted") {
+        camHint.textContent = text;
+        camHint.style.color =
+          tone === "bad"
+            ? "var(--bad)"
+            : tone === "good"
+              ? "var(--good)"
+              : "var(--muted)";
+      }
+
+      function resizeOverlayToVideo() {
+        // overlay canvas size in CSS pixels is driven by video element layout.
+        const rect = video.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        overlay.width = Math.round(rect.width * dpr);
+        overlay.height = Math.round(rect.height * dpr);
+        overlay.style.width = rect.width + "px";
+        overlay.style.height = rect.height + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawLandmarks(handLandmarks) {
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+        // draw points/lines using MediaPipe drawing utils (expect ctx with correct scaling)
+        // We re-draw minimal custom drawing to keep consistent.
+        const lm = handLandmarks;
+
+        // Map from normalized coords to canvas coords
+        const w = video.getBoundingClientRect().width;
+        const h = video.getBoundingClientRect().height;
+
+        function toXY(p) {
+          return { x: p.x * w, y: p.y * h };
+        }
+
+        const fingerPairs = [
+          // Thumb
+          [1, 2],
+          [2, 3],
+          [3, 4],
+          // Index
+          [5, 6],
+          [6, 7],
+          [7, 8],
+          // Middle
+          [9, 10],
+          [10, 11],
+          [11, 12],
+          // Ring
+          [13, 14],
+          [14, 15],
+          [15, 16],
+          // Pinky
+          [17, 18],
+          [18, 19],
+          [19, 20],
+        ];
+
+        // connections
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(76,201,240,.55)";
+        ctx.fillStyle = "rgba(46,229,157,.95)";
+
+        for (const [a, b] of fingerPairs) {
+          const A = toXY(lm[a]);
+          const B = toXY(lm[b]);
+          ctx.beginPath();
+          ctx.moveTo(A.x, A.y);
+          ctx.lineTo(B.x, B.y);
+          ctx.stroke();
+        }
+
+        // joints
+        for (const p of lm) {
+          const P = toXY(p);
+          ctx.beginPath();
+          ctx.arc(P.x, P.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function getFingerStates(handednessLabel, lm) {
+        // Return booleans for 5 fingers whether extended.
+        // For index/middle/ring/pinky: compare tip y vs pip y (tip higher than pip in screen coords)
+        // For thumb: compare x relative to IP/MCP depending on handedness.
+
+        const tips = { thumb: 4, index: 8, middle: 12, ring: 16, pinky: 20 };
+        const pips = { index: 6, middle: 10, ring: 14, pinky: 18 };
+        const thumbIp = 3; // approximate
+        const thumbMcp = 2;
+
+        // screen y: smaller is higher.
+        const indexUp = lm[tips.index].y < lm[pips.index].y;
+        const middleUp = lm[tips.middle].y < lm[pips.middle].y;
+        const ringUp = lm[tips.ring].y < lm[pips.ring].y;
+        const pinkyUp = lm[tips.pinky].y < lm[pips.pinky].y;
+
+        // thumb extended: use x comparison
+        // For Right hand, thumb tip tends to be more to the left than thumb IP when extended.
+        // For Left hand, reverse.
+        let thumbUp = false;
+        if (handednessLabel === "Right") {
+          thumbUp = lm[tips.thumb].x < lm[thumbIp].x;
+        } else {
+          thumbUp = lm[tips.thumb].x > lm[thumbIp].x;
+        }
+
+        return {
+          thumb: thumbUp,
+          index: indexUp,
+          middle: middleUp,
+          ring: ringUp,
+          pinky: pinkyUp,
+        };
+      }
+
+      function classifyGesture(fingers) {
+        // Simple category heuristics with confidence score (0..1)
+        const b = Object.values(fingers).filter(Boolean).length;
+
+        // 1) TANGAN TERBUKA (all extended)
+        if (
+          fingers.thumb &&
+          fingers.index &&
+          fingers.middle &&
+          fingers.ring &&
+          fingers.pinky
+        ) {
+          return {
+            name: "TANGAN TERBUKA",
+            score: 1.0,
+            explain: "Semua jari terdeteksi terangkat (heuristik landmark).",
+          };
+        }
+
+        // 2) JARI TERKUNCI / TELAPAK (fingers mostly down)
+        // allow thumb either.
+        if (
+          !fingers.index &&
+          !fingers.middle &&
+          !fingers.ring &&
+          !fingers.pinky
+        ) {
+          const thumbPart = fingers.thumb ? 0.65 : 0.85;
+          return {
+            name: "TELAPAK / JARI TERKUNCI",
+            score: thumbPart,
+            explain:
+              "Index–pinky terdeteksi tidak terangkat (jari terkunci/terlipat).",
+          };
+        }
+
+        // 3) SIGN 1: hanya index up
+        if (
+          fingers.index &&
+          !fingers.middle &&
+          !fingers.ring &&
+          !fingers.pinky
+        ) {
+          return {
+            name: "SIGN 1 (contoh)",
+            score: 0.9,
+            explain: "Hanya jari telunjuk terdeteksi terangkat.",
+          };
+        }
+
+        // 4) SIGN 2: index+middle up
+        if (
+          fingers.index &&
+          fingers.middle &&
+          !fingers.ring &&
+          !fingers.pinky
+        ) {
+          const thumbPenalty = fingers.thumb ? 0.05 : 0.0;
+          return {
+            name: "SIGN 2 (contoh)",
+            score: clamp01(0.92 - thumbPenalty),
+            explain: "Telunjuk & jari tengah terangkat.",
+          };
+        }
+
+        // 5) V / DUA JARI (index+pinky) if middle/ring down
+        if (
+          fingers.index &&
+          fingers.pinky &&
+          !fingers.middle &&
+          !fingers.ring
+        ) {
+          return {
+            name: "DUA JARI (V mini - contoh)",
+            score: 0.75,
+            explain: "Telunjuk & kelingking terdeteksi terangkat.",
+          };
+        }
+
+        // fallback: map by count
+        if (b >= 4)
+          return {
+            name: "TANGAN TERBUKA (variasi)",
+            score: 0.55,
+            explain:
+              "Mayoritas jari terangkat, namun ada ketidakkonsistenan deteksi.",
+          };
+        if (b === 3)
+          return {
+            name: "GESTURE KOMPONEN 3 (contoh)",
+            score: 0.45,
+            explain: "Terdeteksi 3 jari terangkat.",
+          };
+        if (b === 2)
+          return {
+            name: "GESTURE KOMPONEN 2 (contoh)",
+            score: 0.35,
+            explain: "Terdeteksi 2 jari terangkat.",
+          };
+        if (b === 1)
+          return {
+            name: "GESTURE KOMPONEN 1 (contoh)",
+            score: 0.25,
+            explain: "Terdeteksi 1 jari terangkat.",
+          };
+        return {
+          name: "TIDAK JELAS / ISTIRAHAT",
+          score: 0.15,
+          explain: "Tidak ada pola jari yang jelas.",
+        };
+      }
+
+      function pushHistory(gesture) {
+        gestureHistory.push(gesture);
+        while (gestureHistory.length > HISTORY_SIZE) gestureHistory.shift();
+      }
+
+      function computeConsistency() {
+        if (gestureHistory.length === 0) return 0;
+        const counts = new Map();
+        for (const g of gestureHistory) {
+          counts.set(g, (counts.get(g) || 0) + 1);
+        }
+        const top = Math.max(...counts.values());
+        return top / gestureHistory.length;
+      }
+
+      function startCamera() {
+        if (stream) return;
+        const constraints = {
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            facingMode: "user",
+          },
+          audio: false,
+        };
+
+        setStatus("Meminta izin kamera...", "muted");
+
+        return navigator.mediaDevices
+          .getUserMedia(constraints)
+          .then((s) => {
+            stream = s;
+            video.srcObject = stream;
+            setStatus("Kamera aktif", "good");
+            video.onloadedmetadata = () => {
+              resizeOverlayToVideo();
+            };
+            window.addEventListener("resize", resizeOverlayToVideo);
+          })
+          .catch((err) => {
+            console.error(err);
+            setStatus("Gagal akses kamera. Cek izin browser.", "bad");
+            alert("Gagal akses kamera: " + err.message);
+          });
+      }
+
+      function stopCamera() {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        if (stream) {
+          for (const track of stream.getTracks()) track.stop();
+          stream = null;
+        }
+        ctx.clearRect(0, 0, overlay.width, overlay.height);
+        gestureHistory.length = 0;
+        gestureText.textContent = "—";
+        gestureScore.textContent = "score: 0%";
+        gestureExplain.textContent =
+          "Aplikasi ini menggunakan deteksi tangan dari webcam. Setelah landmark terbaca, aplikasi menebak gesture kategori sederhana.";
+        handsCountEl.textContent = "0";
+        detectedHandEl.textContent = "—";
+        consistencyEl.textContent = "0%";
+        activeGestureEl.textContent = "—";
+        setStatus("Berhenti", "muted");
+      }
+
+      async function initMediapipe() {
+        hands = new Hands({
+          locateFile: (file) =>
+            `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
+        });
+
+        hands.setOptions({
+          maxNumHands: 2,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.6,
+        });
+
+        hands.onResults(onResults);
+      }
+
+      function selectHand(result) {
+        const pref = handednessSelect.value;
+        const handsArr = result.multiHandLandmarks || [];
+        const handed = result.multiHandedness || [];
+
+        if (handsArr.length === 0) return null;
+
+        if (pref !== "any") {
+          for (let i = 0; i < handsArr.length; i++) {
+            const label = handed[i]?.label || "";
+            if (label === pref) return i;
+          }
+        }
+        // fallback: first hand
+        return 0;
+      }
+
+      function onResults(result) {
+        const multiLm = result.multiHandLandmarks || [];
+        const multiHandedness = result.multiHandedness || [];
+        handsCountEl.textContent = String(multiLm.length);
+
+        if (multiLm.length === 0) {
+          ctx.clearRect(0, 0, overlay.width, overlay.height);
+          return;
+        }
+
+        const idx = selectHand(result);
+        const lm = multiLm[idx];
+        const label = multiHandedness[idx]?.label || "—";
+        detectedHandEl.textContent = label;
+
+        if (lm) drawLandmarks(lm);
+
+        const fingers = getFingerStates(label, lm);
+        const classification = classifyGesture(fingers);
+
+        pushHistory(classification.name);
+        const cons = computeConsistency();
+
+        gestureText.textContent = classification.name;
+        gestureScore.textContent =
+          "score: " + Math.round(classification.score * 100) + "%";
+        gestureExplain.textContent = classification.explain;
+
+        consistencyEl.textContent = Math.round(cons * 100) + "%";
+        activeGestureEl.textContent = JSON.stringify(fingers);
+      }
+
+      async function runLoop() {
+        const processFrame = async () => {
+          if (!stream || !hands) return;
+          // MediaPipe expects an input image/video
+          await hands.send({ image: video });
+          rafId = requestAnimationFrame(processFrame);
+        };
+        rafId = requestAnimationFrame(processFrame);
+      }
+
+      // ====== Events ======
+      btnStart.addEventListener("click", async () => {
+        await startCamera();
+        if (!hands) await initMediapipe();
+        await runLoop();
+      });
+
+      btnStop.addEventListener("click", () => {
+        stopCamera();
+      });
+
+      // Initial overlay sizing
+      resizeOverlayToVideo();
+    </script>
+  </body>
+</html>
